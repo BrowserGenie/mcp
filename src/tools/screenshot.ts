@@ -6,12 +6,12 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerScreenshotTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'screenshot_viewport',
-    'Capture a screenshot of the visible browser viewport',
+    'Take a screenshot of what\'s currently visible in the browser window. Use this to see the current state of the page, verify UI elements, or debug layout issues. Returns an image you can view.',
     {
-      format: z.enum(['png', 'jpeg']).optional().describe('Image format (default: png)'),
-      quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (only for jpeg format)'),
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      format: z.enum(['png', 'jpeg']).optional().describe('Image format: png (default, lossless) or jpeg (smaller file size)'),
+      quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (higher = better quality, larger file)'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ format, quality, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -37,12 +37,12 @@ export function registerScreenshotTools(server: McpServer, bridge: WebSocketBrid
 
   server.tool(
     'screenshot_full_page',
-    'Capture a full-page screenshot including content below the fold (requires scrolling)',
+    'Take a screenshot of the ENTIRE page, including content you need to scroll down to see. Automatically scrolls and stitches images together. Use this when you need to see everything on the page.',
     {
-      format: z.enum(['png', 'jpeg']).optional().describe('Image format (default: png)'),
-      quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (only for jpeg format)'),
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      format: z.enum(['png', 'jpeg']).optional().describe('Image format: png (default, lossless) or jpeg (smaller file size)'),
+      quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (higher = better quality, larger file)'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ format, quality, tabId, apiKey }) => {
       const result = await bridge.sendCommand({

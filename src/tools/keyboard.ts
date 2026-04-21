@@ -5,14 +5,14 @@ import { WebSocketBridge } from '../websocket-bridge.js';
 export function registerKeyboardTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'press_key',
-    'Press a keyboard key (e.g., "Enter", "Tab", "Escape", "a", "F5"). Supports modifier keys.',
+    'Press a single keyboard key with optional modifiers. Use this for special keys: Enter, Tab, Escape, arrows, function keys, or keyboard shortcuts. Does NOT type text - use type_text for that.',
     {
-      key: z.string().describe('Key to press (e.g., "Enter", "Tab", "a", "ArrowDown")'),
-      modifiers: z.array(z.enum(['Control', 'Shift', 'Alt', 'Meta'])).optional().describe('Modifier keys to hold'),
-      selector: z.string().optional().describe('CSS or XPath selector to focus before pressing the key'),
-      selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type (default: css)'),
+      key: z.string().describe('Key name: "Enter", "Tab", "Escape", "Backspace", "ArrowUp/Down/Left/Right", "a", "F1-F12"'),
+      modifiers: z.array(z.enum(['Control', 'Shift', 'Alt', 'Meta'])).optional().describe('Modifier keys to hold (e.g., ["Control"] for Ctrl+C). Use Meta for Command on Mac.'),
+      selector: z.string().optional().describe('CSS/XPath selector to focus before pressing key - use this to avoid needing to click first'),
+      selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type: "css" (default) or "xpath"'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ key, modifiers, selector, selectorType, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -31,12 +31,12 @@ export function registerKeyboardTools(server: McpServer, bridge: WebSocketBridge
 
   server.tool(
     'type_text',
-    'Type text character by character into the currently focused element',
+    'Type regular text into the currently focused input field. Use this for typing usernames, passwords, search queries, form data, etc. Each character is typed individually like a real user.',
     {
-      text: z.string().describe('Text to type'),
-      delay: z.number().optional().describe('Delay between keystrokes in ms (default: 50)'),
+      text: z.string().describe('Plain text to type (no special keys - use press_key for those)'),
+      delay: z.number().optional().describe('Delay between keystrokes in ms (default: 50). Increase for slower inputs if needed.'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ text, delay, tabId, apiKey }) => {
       const result = await bridge.sendCommand({

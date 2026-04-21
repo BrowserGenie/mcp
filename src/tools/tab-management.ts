@@ -5,9 +5,9 @@ import { WebSocketBridge } from '../websocket-bridge.js';
 export function registerTabManagementTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'list_tabs',
-    'List all open browser tabs with their IDs, URLs, and titles',
+    'Get a list of ALL open browser tabs. Use this to find tab IDs, see what pages are open, or locate a specific website you need to interact with. Returns tab ID, URL, title, and active status.',
     {
-      apiKey: z.string().optional().describe('API key for authentication'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ apiKey }) => {
       const result = await bridge.sendCommand({
@@ -24,10 +24,10 @@ export function registerTabManagementTools(server: McpServer, bridge: WebSocketB
 
   server.tool(
     'select_tab',
-    'Activate/focus a specific browser tab',
+    'Switch to a specific tab. Use this when you need to interact with a different open tab. Makes the tab active and brings its window to front.',
     {
-      tabId: z.number().describe('The tab ID to activate'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      tabId: z.number().describe('ID of the tab to activate (get this from list_tabs)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -44,10 +44,10 @@ export function registerTabManagementTools(server: McpServer, bridge: WebSocketB
 
   server.tool(
     'new_tab',
-    'Open a new browser tab, optionally navigating to a URL',
+    'Open a brand new browser tab. You can optionally provide a URL to navigate to immediately. Returns the new tab ID so you can interact with it.',
     {
-      url: z.string().optional().describe('URL to open in the new tab'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      url: z.string().optional().describe('Optional URL to load in the new tab (e.g., "https://google.com")'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ url, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -64,10 +64,10 @@ export function registerTabManagementTools(server: McpServer, bridge: WebSocketB
 
   server.tool(
     'close_tab',
-    'Close a specific browser tab',
+    'Close a specific browser tab. Use this to clean up tabs you no longer need. Be careful - closed tabs cannot be recovered through this tool!',
     {
-      tabId: z.number().describe('The tab ID to close'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      tabId: z.number().describe('ID of the tab to close (get this from list_tabs)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ tabId, apiKey }) => {
       const result = await bridge.sendCommand({

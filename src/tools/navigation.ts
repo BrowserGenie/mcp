@@ -6,11 +6,11 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerNavigationTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'navigate_to_url',
-    'Navigate the browser to a specific URL',
+    'Load a web page in the browser. Use this whenever you need to go to a specific website or web address. Automatically waits for page to load.',
     {
-      url: z.string().describe('The URL to navigate to'),
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      url: z.string().describe('Full URL including http:// or https:// (e.g., "https://google.com")'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ url, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -29,10 +29,10 @@ export function registerNavigationTools(server: McpServer, bridge: WebSocketBrid
 
   server.tool(
     'navigate_back',
-    'Navigate back in browser history',
+    'Go back to the previous page in browser history. Use this instead of navigating to the previous URL directly when possible.',
     {
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -50,10 +50,10 @@ export function registerNavigationTools(server: McpServer, bridge: WebSocketBrid
 
   server.tool(
     'navigate_forward',
-    'Navigate forward in browser history',
+    'Go forward to the next page in browser history. Only works if you previously navigated back.',
     {
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ tabId, apiKey }) => {
       const result = await bridge.sendCommand({
@@ -71,11 +71,11 @@ export function registerNavigationTools(server: McpServer, bridge: WebSocketBrid
 
   server.tool(
     'navigate_reload',
-    'Reload the current page',
+    'Refresh the current page. Use this if the page seems stuck, outdated, or needs fresh data.',
     {
-      ignoreCache: z.boolean().optional().describe('If true, reload ignoring cache'),
-      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      ignoreCache: z.boolean().optional().describe('Set to true to force reload from server (skips browser cache)'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ ignoreCache, tabId, apiKey }) => {
       const result = await bridge.sendCommand({

@@ -3,26 +3,26 @@ import { z } from 'zod';
 import { WebSocketBridge } from '../websocket-bridge.js';
 
 const targetSchema = z.object({
-  type: z.enum(['coordinates', 'css', 'xpath']).describe('How to locate the element'),
+  type: z.enum(['coordinates', 'css', 'xpath']).describe('Method to locate the element: "css" (most reliable), "xpath", or "coordinates"'),
   value: z.union([
-    z.string().describe('CSS selector or XPath expression'),
+    z.string().describe('CSS selector (e.g., "#submit-button") or XPath expression'),
     z.object({
-      x: z.number().describe('X coordinate'),
-      y: z.number().describe('Y coordinate'),
-    }).describe('Coordinates'),
-  ]).describe('The selector string or {x, y} coordinates'),
+      x: z.number().describe('X coordinate in pixels from left of viewport'),
+      y: z.number().describe('Y coordinate in pixels from top of viewport'),
+    }).describe('Exact pixel coordinates'),
+  ]).describe('The selector string or {x, y} coordinates object'),
 });
 
 export function registerClickTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'click_element',
-    'Click on an element by CSS selector, XPath, or coordinates. Simulates a real user click (mousedown + mouseup + click events).',
+    'Click on any element on the page. Use this for buttons, links, checkboxes, dropdowns, or any interactive element. Simulates real human mouse behavior: moves cursor, presses, releases.',
     {
-      target: targetSchema.describe('How to find the element to click'),
-      button: z.enum(['left', 'right', 'middle']).optional().describe('Mouse button (default: left)'),
-      doubleClick: z.boolean().optional().describe('Double-click instead of single click'),
+      target: targetSchema.describe('Target to click - prefer CSS selectors when possible'),
+      button: z.enum(['left', 'right', 'middle']).optional().describe('Mouse button: left (default), right (context menu), or middle'),
+      doubleClick: z.boolean().optional().describe('Set to true for double-click (for opening files, selecting text, etc.)'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ target, button, doubleClick, tabId, apiKey }) => {
       const result = await bridge.sendCommand({

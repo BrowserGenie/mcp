@@ -5,15 +5,15 @@ import { WebSocketBridge } from '../websocket-bridge.js';
 export function registerInputTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'input_and_type',
-    'Click on an input field, optionally clear it, then type text into it',
+    'One-stop tool for filling form fields. Automatically clicks the input, clears existing text, types your text, and optionally submits with Enter. Use this for search boxes, login forms, registration fields, etc.',
     {
-      selector: z.string().describe('CSS selector or XPath to the input element'),
-      selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type (default: css)'),
-      text: z.string().describe('Text to type into the input'),
-      clearFirst: z.boolean().optional().describe('Clear existing text before typing (default: true)'),
-      submit: z.boolean().optional().describe('Press Enter after typing to submit'),
+      selector: z.string().describe('CSS selector or XPath to the input/textarea element'),
+      selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type: "css" (default) or "xpath"'),
+      text: z.string().describe('Text to type into the input field'),
+      clearFirst: z.boolean().optional().describe('Clear existing text before typing (default: true). Set to false to append.'),
+      submit: z.boolean().optional().describe('Press Enter automatically after typing to submit forms'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
-      apiKey: z.string().optional().describe('API key for authentication'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
     async ({ selector, selectorType, text, clearFirst, submit, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
