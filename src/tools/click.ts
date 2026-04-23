@@ -16,11 +16,11 @@ const targetSchema = z.object({
 export function registerClickTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'click_element',
-    'Click on any element on the page. Use this for buttons, links, checkboxes, dropdowns, or any interactive element. Simulates real human mouse behavior: moves cursor, presses, releases.',
+    'Click on any element on the page. Use this for buttons, links, checkboxes, dropdowns, or any interactive element. Simulates real human mouse behavior with Bézier curve movement, randomized delays, and natural press/release timing.',
     {
       target: targetSchema.describe('Target to click - prefer CSS selectors when possible'),
       button: z.enum(['left', 'right', 'middle']).optional().describe('Mouse button: left (default), right (context menu), or middle'),
-      doubleClick: z.boolean().optional().describe('Set to true for double-click (for opening files, selecting text, etc.)'),
+      doubleClick: z.boolean().optional().describe('Set to true for double-click. Two rapid clicks (~40-100ms apart) are fired at the same position. Useful for opening files, selecting words, or triggering double-click handlers. Does NOT automatically handle focus/select behavior of the element — the element\'s own event handlers determine that.'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
       apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },

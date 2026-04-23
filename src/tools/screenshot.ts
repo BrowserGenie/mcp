@@ -65,4 +65,37 @@ export function registerScreenshotTools(server: McpServer, bridge: WebSocketBrid
       };
     }
   );
+
+  server.tool(
+    'screenshot_element',
+    'Take a screenshot of a specific element only. Provide a CSS selector or XPath to capture just that element.',
+    {
+      selector: z.string().describe('CSS selector or XPath for the element to screenshot'),
+      selectorType: z.enum(['css', 'xpath']).optional().default('css').describe('Selector type'),
+      format: z.enum(['png', 'jpeg']).optional().describe('Image format: png (default) or jpeg'),
+      quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ selector, selectorType, format, quality, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'screenshot_element',
+        params: { selector, selectorType, format, quality },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      const data = result.data as { image: string; mimeType: string };
+      return {
+        content: [{
+          type: 'image',
+          data: data.image,
+          mimeType: data.mimeType,
+        }],
+      };
+    }
+  );
 }

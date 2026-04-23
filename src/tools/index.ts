@@ -15,6 +15,17 @@ import { registerDevtoolsNetworkTools } from './devtools-network.js';
 import { registerDevtoolsStorageTools } from './devtools-storage.js';
 import { registerDevtoolsConsoleTools } from './devtools-console.js';
 
+import { registerAccessibilityTools } from './accessibility.js';
+import { registerEmulationTools } from './emulation.js';
+import { registerElementTools } from './elements.js';
+import { registerAuditTools } from './audit.js';
+import { registerInteractionTools } from './interaction.js';
+import { registerMonitoringTools } from './monitoring.js';
+import { registerQaTools } from './qa.js';
+import { registerGestureTools } from './gestures.js';
+import { registerMacroTools } from './macros.js';
+import { registerVisualRegressionTools } from './visual-regression.js';
+
 export function registerAllTools(server: McpServer, bridge: WebSocketBridge) {
   registerNavigationTools(server, bridge);
   registerTabManagementTools(server, bridge);
@@ -30,4 +41,15 @@ export function registerAllTools(server: McpServer, bridge: WebSocketBridge) {
   registerDevtoolsNetworkTools(server, bridge);
   registerDevtoolsStorageTools(server, bridge);
   registerDevtoolsConsoleTools(server, bridge);
+
+  registerAccessibilityTools(server, bridge);
+  registerEmulationTools(server, bridge);
+  registerElementTools(server, bridge);
+  registerAuditTools(server, bridge);
+  registerInteractionTools(server, bridge);
+  registerMonitoringTools(server, bridge);
+  registerQaTools(server, bridge);
+  registerGestureTools(server, bridge);
+  registerMacroTools(server, bridge);
+  registerVisualRegressionTools(server, bridge);
 }

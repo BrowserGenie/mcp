@@ -81,4 +81,69 @@ export function registerTabManagementTools(server: McpServer, bridge: WebSocketB
       return { content: [{ type: 'text', text: `Closed tab ${tabId}` }] };
     }
   );
+
+  server.tool(
+    'get_tab_state',
+    'Capture URL, title, and a DOM hash for quick tab state comparison. Useful for verifying cross-tab state sync.',
+    {
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'get_tab_state',
+        params: {},
+        tabId,
+        apiKey,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'assert_tabs_match',
+    'Verify two tabs have the same state (URL, title, DOM hash). Useful for cross-tab state sync testing.',
+    {
+      tabIdA: z.number().describe('First tab ID'),
+      tabIdB: z.number().describe('Second tab ID'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ tabIdA, tabIdB, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'assert_tabs_match',
+        params: { tabIdA, tabIdB },
+        apiKey,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'test_storage_sync',
+    'Test cross-tab localStorage synchronization. Sets a value in tab A and checks if it appears in tab B.',
+    {
+      tabIdA: z.number().describe('Tab ID to set localStorage value in'),
+      tabIdB: z.number().describe('Tab ID to verify localStorage value in'),
+      key: z.string().describe('localStorage key to test'),
+      value: z.string().describe('Value to set and expect'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ tabIdA, tabIdB, key, value, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_storage_sync',
+        params: { tabIdA, tabIdB, key, value },
+        apiKey,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
 }

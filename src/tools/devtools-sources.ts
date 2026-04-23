@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { WebSocketBridge } from '../websocket-bridge.js';
+import { LONG_TIMEOUT } from '../types.js';
 
 export function registerDevtoolsSourcesTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
@@ -82,6 +83,30 @@ export function registerDevtoolsSourcesTools(server: McpServer, bridge: WebSocke
         params: { type },
         tabId,
         apiKey,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'find_in_source',
+    'Search for a regex pattern in page HTML and loaded scripts. Returns matches with file URL, line number, and surrounding context.',
+    {
+      pattern: z.string().describe('Regex pattern to search for'),
+      contextLines: z.number().optional().default(2).describe('Number of context lines around each match'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication'),
+    },
+    async ({ pattern, contextLines, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'find_in_source',
+        params: { pattern, contextLines },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT,
       });
       if (!result.success) {
         return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
