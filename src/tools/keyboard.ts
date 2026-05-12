@@ -8,7 +8,7 @@ export function registerKeyboardTools(server: McpServer, bridge: WebSocketBridge
     'Press a single keyboard key with optional modifiers. Use this for special keys: Enter, Tab, Escape, arrows, function keys, or keyboard shortcuts. Does NOT type text - use type_text for that.',
     {
       key: z.string().describe('Key name: "Enter", "Tab", "Escape", "Backspace", "ArrowUp/Down/Left/Right", "a", "F1-F12"'),
-      modifiers: z.array(z.enum(['Control', 'Shift', 'Alt', 'Meta'])).optional().describe('Modifier keys to hold (e.g., ["Control"] for Ctrl+C). Use Meta for Command on Mac.'),
+      modifiers: z.array(z.enum(['Control', 'Shift', 'Alt', 'Meta', 'CmdOrCtrl', 'Accel'])).optional().describe('Modifier keys to hold. Use "CmdOrCtrl" (alias: "Accel") for shortcuts that should use ⌘ on macOS and Ctrl on Windows/Linux (e.g. select-all, copy, paste). Use "Control" / "Meta" explicitly if you need a specific key.'),
       selector: z.string().optional().describe('CSS/XPath selector to focus before pressing key - use this to avoid needing to click first'),
       selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type: "css" (default) or "xpath"'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),

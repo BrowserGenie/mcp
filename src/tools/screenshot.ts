@@ -6,17 +6,18 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerScreenshotTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'screenshot_viewport',
-    'Take a screenshot of what\'s currently visible in the browser window. Use this to see the current state of the page, verify UI elements, or debug layout issues. Returns an image you can view.',
+    'Take a screenshot of what\'s currently visible in the browser window. Uses CDP Page.captureScreenshot by default so modals and high-z-index overlays stack correctly — prior versions rendered the underlying drawer and hid modals. Falls back to chrome.tabs.captureVisibleTab when CDP is unavailable.',
     {
       format: z.enum(['png', 'jpeg']).optional().describe('Image format: png (default, lossless) or jpeg (smaller file size)'),
       quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (higher = better quality, larger file)'),
+      method: z.enum(['auto', 'cdp', 'tabs']).optional().describe('Capture backend. "auto" (default) tries CDP first for accurate modal/stacking rendering, then tabs API as fallback. "cdp" forces CDP, "tabs" forces captureVisibleTab.'),
       tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
       apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
-    async ({ format, quality, tabId, apiKey }) => {
+    async ({ format, quality, method, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
         command: 'screenshot_viewport',
-        params: { format, quality },
+        params: { format, quality, method },
         tabId,
         apiKey,
         timeout: LONG_TIMEOUT,

@@ -21,13 +21,14 @@ export function registerClickTools(server: McpServer, bridge: WebSocketBridge) {
       target: targetSchema.describe('Target to click - prefer CSS selectors when possible'),
       button: z.enum(['left', 'right', 'middle']).optional().describe('Mouse button: left (default), right (context menu), or middle'),
       doubleClick: z.boolean().optional().describe('Set to true for double-click. Two rapid clicks (~40-100ms apart) are fired at the same position. Useful for opening files, selecting words, or triggering double-click handlers. Does NOT automatically handle focus/select behavior of the element — the element\'s own event handlers determine that.'),
+      method: z.enum(['auto', 'cdp', 'js']).optional().describe('Click technique: "auto" (default) picks the best option per-element — uses JS .click() for hidden inputs (e.g. Ant Design opacity:0 checkboxes), very small buttons, and invisible overlays; uses CDP mouse events for normal clickable targets. "cdp" forces the Bézier-curve mouse simulation. "js" forces the pure-DOM click path (no mouse events).'),
       tabId: z.number().optional().describe('Target tab ID (defaults to active tab)'),
       apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
-    async ({ target, button, doubleClick, tabId, apiKey }) => {
+    async ({ target, button, doubleClick, method, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
         command: 'click_element',
-        params: { target, button, doubleClick },
+        params: { target, button, doubleClick, method },
         tabId,
         apiKey,
       });
