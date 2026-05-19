@@ -59,7 +59,7 @@ export function registerScreenshotTools(server: McpServer, bridge: WebSocketBrid
 
   server.tool(
     'screenshot_full_page',
-    'Take a screenshot of the ENTIRE page, including content you need to scroll down to see. Automatically scrolls and stitches images together. Use this when you need to see everything on the page. Use `saveTo` to write the image to a file on disk.',
+    'Take a screenshot of the ENTIRE page, including content you need to scroll down to see. Automatically scrolls and stitches images together. The original scroll position is restored after capture so the page state is unchanged. Use this when you need to see everything on the page. Use `saveTo` to write the image to a file on disk.',
     {
       format: z.enum(['png', 'jpeg']).optional().describe('Image format: png (default, lossless) or jpeg (smaller file size)'),
       quality: z.number().min(0).max(100).optional().describe('JPEG quality 0-100 (higher = better quality, larger file)'),

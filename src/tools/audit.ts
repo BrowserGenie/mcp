@@ -6,7 +6,7 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerAuditTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'run_accessibility_audit',
-    'Run an axe-core accessibility audit on the page. Returns violations, incomplete items (need manual review), and pass counts. Use this to find WCAG compliance issues.',
+    'Run an axe-core accessibility audit on the page. Returns violations, incomplete items (need manual review), and pass counts. Use this to find WCAG compliance issues. NOTE: axe-core is temporarily injected into the page for the audit and cleaned up afterward. The audit may fail on pages with very strict CSP or incompatible JavaScript.',
     {
       selector: z.string().optional().describe('Audit only within this selector (default: entire page)'),
       tags: z.array(z.string()).optional().describe('WCAG tags to test: "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"'),

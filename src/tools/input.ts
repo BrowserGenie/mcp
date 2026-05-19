@@ -5,7 +5,7 @@ import { WebSocketBridge } from '../websocket-bridge.js';
 export function registerInputTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'input_and_type',
-    'One-stop tool for filling form fields. Automatically clicks the input, clears existing text, types your text, and optionally submits with Enter. Use this for search boxes, login forms, registration fields, etc.',
+    'One-stop tool for filling text-based form fields. Automatically clicks the input, clears existing text, types your text, and optionally submits with Enter. Use this for search boxes, login forms, registration fields, etc. IMPORTANT: This tool only works for text inputs, textareas, and contenteditable elements. It will NOT work for file uploads — use set_input_files for those.', 
     {
       selector: z.string().describe('CSS selector or XPath to the input/textarea element'),
       selectorType: z.enum(['css', 'xpath']).optional().describe('Selector type: "css" (default) or "xpath"'),
