@@ -6,7 +6,7 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerQaTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'assert_element',
-    'Assert a condition on an element. Returns whether the assertion passed, the actual value, and a message. Essential for automated testing workflows.',
+    'Assert a condition on an element. Returns whether the assertion passed, the actual value, and a message. Essential for automated testing workflows. Each assertion checks a specific property: exists / notExists check DOM presence; isVisible / isNotVisible check layout visibility (not just opacity); isEnabled / isDisabled check the disabled attribute; isFocused checks keyboard focus; isChecked / isNotChecked check checkbox state; textEquals / textContains compare visible text content; valueEquals compares input value; hasAttribute / hasClass check attributes.',
     {
       assertion: z.enum([
         'exists', 'notExists', 'isVisible', 'isNotVisible',
@@ -328,7 +328,7 @@ export function registerQaTools(server: McpServer, bridge: WebSocketBridge) {
         params: { iterations, assertionScript, waitAfterReload, bypassCache },
         tabId,
         apiKey,
-        timeout: waitAfterReload * (iterations || 5) + 30000,
+        timeout: (waitAfterReload || 2000) * (iterations || 5) + 30000,
       });
       if (!result.success) {
         return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
@@ -425,6 +425,133 @@ export function registerQaTools(server: McpServer, bridge: WebSocketBridge) {
       const result = await bridge.sendCommand({
         command: 'get_all_issues',
         params: { includeConsole, includeNetwork, includeResources, clearAfter },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Advanced QA tools for detecting common SPA / UI bugs
+  // ---------------------------------------------------------------------------
+
+  server.tool(
+    'test_multi_tab_sync',
+    'Verify that localStorage, sessionStorage, or cookies written in one tab are reflected in a second tab opened to the same URL. Useful for detecting state-synchronization bugs in SPAs.',
+    {
+      storageType: z.enum(['localStorage', 'sessionStorage', 'cookies']).optional().default('localStorage').describe('Which storage mechanism to test'),
+      keyToSet: z.string().optional().default('_browserGenieTestKey').describe('The key name to write and read back'),
+      valueToSet: z.string().optional().default('sync-test-value').describe('The value to write'),
+      waitMs: z.number().optional().default(2000).describe('How long to wait for the second tab to load before testing sync'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ storageType, keyToSet, valueToSet, waitMs, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_multi_tab_sync',
+        params: { storageType, keyToSet, valueToSet, waitMs },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT + (waitMs || 2000),
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'test_drag_reorder',
+    'Determine whether a list, grid, or table container supports drag-and-drop reordering by checking for drag handles, grab cursors, draggable attributes, or sortable event listeners. Works on any website with sortable lists, kanban boards, image galleries, or reorderable tables.',
+    {
+      containerSelector: z.string().optional().describe('CSS selector for the list container (e.g., "ul.todo-list"). If omitted, the tool auto-detects likely sortable containers.'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ containerSelector, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_drag_reorder',
+        params: { containerSelector },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'test_long_text_overflow',
+    'Type a very long string into any input, textarea, or contenteditable element and inspect the rendered page for clipping, horizontal overflow, and mid-word truncation. Works on any website with form fields, comment boxes, search bars, or editable content areas.',
+    {
+      inputSelector: z.string().describe('CSS selector for the input, textarea, or contenteditable element to fill'),
+      text: z.string().optional().describe('Custom long text to type. If omitted, a default multi-word string is used.'),
+      submit: z.boolean().optional().default(true).describe('Press Enter after typing to submit the form'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ inputSelector, text, submit, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_long_text_overflow',
+        params: { inputSelector, text, submit },
+        tabId,
+        apiKey,
+        timeout: LONG_TIMEOUT,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'test_glyph_failure_race',
+    'Refresh the page multiple times and inspect all rendered text (including icon fonts, symbols, and emoji) for replacement / tofu characters (e.g., □) that indicate font-loading race conditions or missing glyphs. Use this to detect intermittent font corruption on any website.',
+    {
+      iterations: z.number().optional().default(5).describe('Number of refresh cycles'),
+      waitAfterReload: z.number().optional().default(1500).describe('Milliseconds to wait after each reload before inspecting text'),
+      selectors: z.array(z.string()).optional().describe('Additional CSS selectors to scan beyond the default set (which includes icon libraries, spans, and buttons).'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ iterations, waitAfterReload, selectors, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_glyph_failure_race',
+        params: { iterations, waitAfterReload, selectors },
+        tabId,
+        apiKey,
+        timeout: (waitAfterReload || 1500) * (iterations || 5) + 30000,
+      });
+      if (!result.success) {
+        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+    }
+  );
+
+  server.tool(
+    'test_inline_edit_empty',
+    'Double-click an inline-editable element (e.g. a list item label, a table cell, or any contenteditable), clear its text completely, submit the edit, and check whether the element is removed or saved as an empty item. Use this to detect the common UX bug where editing an item to empty does NOT delete it, leaving a blank entry.',
+    {
+      elementSelector: z.string().describe('CSS selector for the element to double-click (e.g., "li:first-child label", "td:first-child")'),
+      useEnterToSubmit: z.boolean().optional().default(true).describe('Press Enter to submit the edit; if false, blur is used instead'),
+      tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
+      apiKey: z.string().optional().describe('API key for authentication if enabled'),
+    },
+    async ({ elementSelector, useEnterToSubmit, tabId, apiKey }) => {
+      const result = await bridge.sendCommand({
+        command: 'test_inline_edit_empty',
+        params: { elementSelector, useEnterToSubmit },
         tabId,
         apiKey,
         timeout: LONG_TIMEOUT,

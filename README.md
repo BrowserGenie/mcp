@@ -27,7 +27,7 @@ The MCP server bridges your AI client (over stdio) and the Chrome extension (ove
 
 - Node.js 18+
 - npm
-- The companion [BrowserGenie Extension](https://github.com/BrowserGenie/browser-extension) installed in Chrome
+- The companion **BrowserGenie** extension installed in Chrome — [Chrome Web Store](https://chromewebstore.google.com/detail/browsergenie/gaajfmclkhmjgjdepemhofhbkdponoff) | [Source](https://github.com/BrowserGenie/browser-extension)
 
 ## Installation
 

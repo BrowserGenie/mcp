@@ -6,15 +6,19 @@ import { LONG_TIMEOUT } from '../types.js';
 export function registerAccessibilityTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'browser_snapshot',
-    'Get a text-based accessibility tree snapshot of the page. This shows the page structure with ARIA roles, names, and states — ideal for understanding page layout when you cannot see screenshots.',
+    'Get a text-based accessibility tree snapshot of the page. Shows page structure with ARIA roles, names, and states. Large pages are paginated — check `truncated` / `nextOffset` and use `filter` to narrow to just nodes whose role/name/value contains a substring (e.g. filter="Tenant"). By default uninteresting presentational nodes are skipped so the output fits.',
     {
+      filter: z.string().optional().describe('Case-insensitive substring that must appear in a node\'s role, name, or value. Only matching subtrees are included. Strongly recommended on dense pages.'),
+      maxChars: z.number().optional().describe('Max characters returned per call (default 40000, min 4000, max 500000). If the snapshot is longer, the response includes `nextOffset` for pagination.'),
+      offset: z.number().optional().describe('Start position within the full snapshot. Use `nextOffset` from a previous call to continue reading.'),
+      interestingOnly: z.boolean().optional().describe('When true (default unless `filter` is set), skip generic/presentational nodes with no name, role, or state — drastically smaller output.'),
       tabId: z.number().optional().describe('Target tab ID (defaults to currently active tab)'),
       apiKey: z.string().optional().describe('API key for authentication if enabled'),
     },
-    async ({ tabId, apiKey }) => {
+    async ({ filter, maxChars, offset, interestingOnly, tabId, apiKey }) => {
       const result = await bridge.sendCommand({
         command: 'browser_snapshot',
-        params: {},
+        params: { filter, maxChars, offset, interestingOnly },
         tabId,
         apiKey,
         timeout: LONG_TIMEOUT,
@@ -22,7 +26,13 @@ export function registerAccessibilityTools(server: McpServer, bridge: WebSocketB
       if (!result.success) {
         return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
       }
-      return { content: [{ type: 'text', text: result.data as string }] };
+      const data = result.data as {
+        snapshot: string; totalChars: number; returnedChars: number;
+        offset: number; nextOffset: number | null; truncated: boolean; hint?: string;
+      };
+      const header = `[snapshot ${data.offset}-${data.offset + data.returnedChars} of ${data.totalChars} chars${data.truncated ? `, nextOffset=${data.nextOffset}` : ', complete'}]\n`;
+      const hint = data.hint ? `\n\n${data.hint}` : '';
+      return { content: [{ type: 'text', text: header + data.snapshot + hint }] };
     }
   );
 

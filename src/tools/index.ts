@@ -25,6 +25,7 @@ import { registerQaTools } from './qa.js';
 import { registerGestureTools } from './gestures.js';
 import { registerMacroTools } from './macros.js';
 import { registerVisualRegressionTools } from './visual-regression.js';
+import { registerDomTreeTools } from './dom-tree.js';
 
 export function registerAllTools(server: McpServer, bridge: WebSocketBridge) {
   registerNavigationTools(server, bridge);
@@ -52,4 +53,5 @@ export function registerAllTools(server: McpServer, bridge: WebSocketBridge) {
   registerGestureTools(server, bridge);
   registerMacroTools(server, bridge);
   registerVisualRegressionTools(server, bridge);
+  registerDomTreeTools(server, bridge);
 }
