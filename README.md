@@ -115,6 +115,8 @@ After saving the config, restart your AI client.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `WEBSOCKET_PORT` | `7890` | Port the WebSocket server listens on. The extension must use the same port. |
+| `CHROME_PATH` | auto-detected | Chrome executable that `launch_profile` starts. |
+| `CHROME_USER_DATA_DIR` | auto-detected | Chrome's `User Data` folder, which `launch_profile` reads to find profile names. |
 
 Pass via the MCP config `env` block:
 
@@ -147,7 +149,7 @@ Install the extension in each Chrome profile you want to control. Every profile 
 - With **one** profile connected, everything works as before. No setup is needed.
 - With **several** connected, call `select_profile` once to set a default for the session, or pass `profile` on an individual call. If neither is given, tools return an error that lists the connected profiles; they never guess.
 - Each MCP session (for example each Claude chat) keeps its own selection.
-- A profile is only reachable while it is open in Chrome with at least one window.
+- A profile is only reachable while it is open in Chrome with at least one window. `launch_profile` can open a closed one.
 
 Tab IDs are numbered separately in each profile, so the same `tabId` can exist in two profiles. A `tabId` always refers to a tab in the profile the call goes to.
 
@@ -157,6 +159,9 @@ Tab IDs are numbered separately in each profile, so the same `tabId` can exist i
 |------|-------------|----------------|
 | `list_profiles` | List connected profiles: `profileId`, `profileName`, `connected`, `tabCount`, `isSelected` | — |
 | `select_profile` | Set the default profile for this session. Omit `profile` to clear it | `profile` (ID or name, case-insensitive) |
+| `launch_profile` | Open a Chrome window in a profile that isn't open and wait for it to connect. Does nothing if it's already connected | `profile` (Chrome's profile name or folder, e.g. `Profile 1`), `url` (optional, http/https) |
+
+`launch_profile` uses the profile names Chrome itself shows, which `list_profiles` also lists. They can differ from the names set in the extension popup; using the same name in both is easiest. It finds Chrome automatically on Windows, macOS, Linux and WSL (where it starts the Windows Chrome). Set `CHROME_PATH` and `CHROME_USER_DATA_DIR` if Chrome is somewhere else.
 
 > **Upgrading:** restart every MCP session after updating. The first session to start owns the WebSocket port, and an older one still running will keep kicking profiles off each other.
 
@@ -352,6 +357,7 @@ browser-genie-mcp-server/
 │   ├── server.ts             # McpServer setup & tool registration
 │   ├── websocket-bridge.ts   # WebSocket server + request/response correlation, one connection per profile
 │   ├── profiles.ts           # Profile selection rules (ID/name lookup, defaults, errors)
+│   ├── chrome-launcher.ts    # Finds Chrome and its profiles, launches a profile (launch_profile)
 │   ├── auth.ts               # API key validation helper
 │   ├── types.ts              # Shared types & constants (port, message shapes)
 │   └── tools/                # One file per tool category
