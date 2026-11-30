@@ -1,24 +1,47 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { WebSocketBridge } from '../websocket-bridge.js';
+import { displayName } from '../profiles.js';
+import { PROFILE_PARAM_DESCRIPTION } from './profile-param.js';
 
 export function registerTabManagementTools(server: McpServer, bridge: WebSocketBridge) {
   server.tool(
     'list_tabs',
-    'Get a list of ALL open browser tabs. Use this to find tab IDs, see what pages are open, or locate a specific website you need to interact with. Returns tab ID, URL, title, and active status.',
+    'Get a list of ALL open browser tabs. Use this to find tab IDs, see what pages are open, or locate a specific website you need to interact with. Returns tab ID, URL, title, active status, and the Chrome profile the tab belongs to. Tab IDs are only unique within a profile, so pass the same `profile` when you use one.',
     {
       apiKey: z.string().optional().describe('API key for authentication if enabled'),
+      profile: z.string().optional().describe(`${PROFILE_PARAM_DESCRIPTION} Use "all" to list tabs from every connected profile.`),
     },
     async ({ apiKey }) => {
-      const result = await bridge.sendCommand({
-        command: 'list_tabs',
-        params: {},
-        apiKey,
-      });
-      if (!result.success) {
-        return { content: [{ type: 'text', text: `Error: ${result.error?.message}` }], isError: true };
+      const targets = await bridge.resolveTargets();
+      if (!targets.ok) {
+        return { content: [{ type: 'text', text: `Error: ${targets.error.message}` }], isError: true };
       }
-      return { content: [{ type: 'text', text: JSON.stringify(result.data, null, 2) }] };
+      const results = await Promise.all(targets.profiles.map(async (p) => {
+        const result = await bridge.sendCommand({
+          command: 'list_tabs',
+          params: {},
+          apiKey,
+          profile: p.profileId,
+        });
+        return { p, result };
+      }));
+
+      if (results.length === 1 && !results[0].result.success) {
+        return { content: [{ type: 'text', text: `Error: ${results[0].result.error?.message}` }], isError: true };
+      }
+      const tabs: unknown[] = [];
+      for (const { p, result } of results) {
+        const label = { profileId: p.profileId, profileName: displayName(p) };
+        if (!result.success) {
+          tabs.push({ ...label, error: result.error?.message });
+          continue;
+        }
+        for (const tab of (result.data as Record<string, unknown>[]) ?? []) {
+          tabs.push({ ...tab, ...label });
+        }
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(tabs, null, 2) }] };
     }
   );
 
