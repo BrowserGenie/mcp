@@ -4,6 +4,14 @@ export interface BridgeCommand {
   tabId?: number;
   apiKey?: string;
   timeout?: number;
+  /** Profile ID or name. Overrides the per-call and session defaults. */
+  profile?: string;
+}
+
+export interface ProfileInfo {
+  profileId: string;
+  profileName: string;
+  connected: boolean;
 }
 
 export interface BridgeResponse {
