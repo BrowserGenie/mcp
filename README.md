@@ -136,9 +136,35 @@ Pass via the MCP config `env` block:
 
 Once the server is running and the extension is loaded in Chrome, click the extension icon. The popup should show a green **Connected** indicator. If it shows **Disconnected**, ensure the MCP server process is running.
 
+## Multiple Chrome Profiles
+
+Install the extension in each Chrome profile you want to control. Every profile connects to the same MCP server and stays connected at the same time. Each one keeps its own logins and cookies.
+
+**Name each profile:** click the extension icon in that profile, enter a **Profile Name** (e.g. `Personal`, `Work`) and click **Save**. Agents use the name to tell profiles apart. You can also use the profile ID that `list_profiles` shows.
+
+**Choosing a profile:**
+
+- With **one** profile connected, everything works as before. No setup is needed.
+- With **several** connected, call `select_profile` once to set a default for the session, or pass `profile` on an individual call. If neither is given, tools return an error that lists the connected profiles; they never guess.
+- Each MCP session (for example each Claude chat) keeps its own selection.
+- A profile is only reachable while it is open in Chrome with at least one window.
+
+Tab IDs are numbered separately in each profile, so the same `tabId` can exist in two profiles. A `tabId` always refers to a tab in the profile the call goes to.
+
+### Profile Tools
+
+| Tool | Description | Key Parameters |
+|------|-------------|----------------|
+| `list_profiles` | List connected profiles: `profileId`, `profileName`, `connected`, `tabCount`, `isSelected` | — |
+| `select_profile` | Set the default profile for this session. Omit `profile` to clear it | `profile` (ID or name, case-insensitive) |
+
+> **Upgrading:** restart every MCP session after updating. The first session to start owns the WebSocket port, and an older one still running will keep kicking profiles off each other.
+
 ## MCP Tools Reference
 
 Every tool accepts an optional `apiKey` (string) when authentication is enabled in the extension popup, and an optional `tabId` (number) to target a specific tab (defaults to the active tab).
+
+Every tool also accepts an optional `profile` (string, profile ID or name) that sends that one call to a specific Chrome profile. It overrides the `select_profile` default for that call only. See [Multiple Chrome Profiles](#multiple-chrome-profiles).
 
 > **Tip:** If you see "No active tab found" or "Cannot access a chrome:// URL", use `list_tabs` to find a valid tab ID, or navigate to a regular web page first.
 
@@ -155,7 +181,7 @@ Every tool accepts an optional `apiKey` (string) when authentication is enabled 
 
 | Tool | Description | Key Parameters |
 |------|-------------|----------------|
-| `list_tabs` | List all open tabs | — |
+| `list_tabs` | List all open tabs, each labelled with its `profileId` and `profileName` | `profile: "all"` lists every connected profile |
 | `select_tab` | Focus a tab | `tabId` (required) |
 | `new_tab` | Open a new tab | `url` (optional) |
 | `close_tab` | Close a tab | `tabId` (required) |
@@ -324,7 +350,8 @@ browser-genie-mcp-server/
 ├── src/
 │   ├── index.ts              # Entry point — stdio MCP transport
 │   ├── server.ts             # McpServer setup & tool registration
-│   ├── websocket-bridge.ts   # WebSocket server + request/response correlation
+│   ├── websocket-bridge.ts   # WebSocket server + request/response correlation, one connection per profile
+│   ├── profiles.ts           # Profile selection rules (ID/name lookup, defaults, errors)
 │   ├── auth.ts               # API key validation helper
 │   ├── types.ts              # Shared types & constants (port, message shapes)
 │   └── tools/                # One file per tool category
