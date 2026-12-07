@@ -26,8 +26,14 @@ import { registerGestureTools } from './gestures.js';
 import { registerMacroTools } from './macros.js';
 import { registerVisualRegressionTools } from './visual-regression.js';
 import { registerDomTreeTools } from './dom-tree.js';
+import { registerProfileTools } from './profiles.js';
+import { withProfileParam } from './profile-param.js';
 
-export function registerAllTools(server: McpServer, bridge: WebSocketBridge) {
+export function registerAllTools(mcpServer: McpServer, bridge: WebSocketBridge) {
+  registerProfileTools(mcpServer, bridge);
+
+  // Every other tool gets an optional `profile` parameter.
+  const server = withProfileParam(mcpServer);
   registerNavigationTools(server, bridge);
   registerTabManagementTools(server, bridge);
   registerKeyboardTools(server, bridge);
