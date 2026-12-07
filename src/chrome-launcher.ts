@@ -123,14 +123,20 @@ export function findChromeProfile(profiles: ChromeProfile[], wanted: string): Re
   return { ok: false, message: `No Chrome profile matches "${wanted}". Chrome profiles: ${describeChromeProfiles(profiles)}.` };
 }
 
+/** Extra Chrome switches from CHROME_LAUNCH_ARGS, split on whitespace. */
+export function extraLaunchArgs(): string[] {
+  return (process.env.CHROME_LAUNCH_ARGS ?? '').split(/\s+/).filter(Boolean);
+}
+
 /**
  * Open a Chrome window in the given profile. If Chrome is already running, the running
  * instance opens the window and this process exits right away.
  */
 export function launchChrome(install: ChromeInstall, profile: ChromeProfile, url?: string): Promise<Result<void>> {
-  // Only the profile folder (from Chrome's own Local State) and a validated http(s) URL are
-  // passed, as separate arguments with no shell, so nothing can smuggle in extra Chrome switches.
-  const args = [`--profile-directory=${profile.directory}`];
+  // Besides the user's own CHROME_LAUNCH_ARGS, only the profile folder (from Chrome's own
+  // Local State) and a validated http(s) URL are passed, as separate arguments with no shell,
+  // so a tool call can't smuggle in extra Chrome switches.
+  const args = [...extraLaunchArgs(), `--profile-directory=${profile.directory}`];
   if (url) args.push(url);
 
   return new Promise((resolve) => {

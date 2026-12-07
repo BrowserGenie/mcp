@@ -117,6 +117,7 @@ After saving the config, restart your AI client.
 | `WEBSOCKET_PORT` | `7890` | Port the WebSocket server listens on. The extension must use the same port. |
 | `CHROME_PATH` | auto-detected | Chrome executable that `launch_profile` starts. |
 | `CHROME_USER_DATA_DIR` | auto-detected | Chrome's `User Data` folder, which `launch_profile` reads to find profile names. |
+| `CHROME_LAUNCH_ARGS` | — | Extra Chrome switches for `launch_profile`, separated by spaces (e.g. `--disable-renderer-backgrounding`). Chrome only applies switches when it isn't already running; if any profile is open, the new window joins that Chrome process and the switches are ignored. |
 
 Pass via the MCP config `env` block:
 
